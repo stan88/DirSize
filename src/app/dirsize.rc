@@ -9,3 +9,20 @@
 // so File Explorer has no other to choose. main.cpp loads it by ID 1.
 1 ICON "dirsize.ico"
 
+
+// "About DirSize" (about_dialog.cpp). The text is set from the string tables
+// when the dialog opens, so one template serves every language.
+#include "app/about_ids.h"
+
+IDD_ABOUT DIALOGEX 0, 0, 250, 112
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+FONT 9, "MS Shell Dlg", 400, 0, 1
+BEGIN
+    CONTROL         "", IDC_ABOUT_ICON, "Static", SS_ICON, 12, 12, 32, 32
+    LTEXT           "", IDC_ABOUT_NAME, 56, 10, 182, 16, SS_NOPREFIX
+    LTEXT           "", IDC_ABOUT_VERSION, 56, 28, 182, 10, SS_NOPREFIX
+    LTEXT           "", IDC_ABOUT_DESC, 56, 44, 182, 20, SS_NOPREFIX
+    LTEXT           "", IDC_ABOUT_COPYRIGHT, 56, 68, 182, 10, SS_NOPREFIX
+    DEFPUSHBUTTON   "", IDOK, 184, 90, 54, 14
+    PUSHBUTTON      "", IDC_ABOUT_WEBSITE, 56, 90, 80, 14
+END

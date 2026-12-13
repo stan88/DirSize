@@ -1559,6 +1559,20 @@ SDK 標頭檔：Windows SDK 10.0.26100.0 `um/winioctl.h`，查 `READ_USN_JOURNAL
 - 已知的限制：剛按下、面板視窗還沒建立的短暫時間內再開一次選單，仍然可以再啟動一個。
 - 本機驗證：建置通過，ui-tests 501 項通過。選單操作還沒實測。
 
+### 2026-12-13　「⋯」選單的「關於 DirSize」
+
+起因：程式裡沒有地方顯示版本，只有「檢查更新」的結果訊息會帶出版本號（而且要連網）。
+
+- 「⋯」選單最下面加「關於 DirSize」，開啟一個模式對話框（`src/app/about_dialog.cpp`）：圖示、名稱、版本、一句說明、著作權與授權，以及「GitHub 網頁」和「確定」兩個按鈕。
+- 對話框用 `dirsize.rc` 裡的 `DIALOGEX` 範本（`IDD_ABOUT`，控制項 ID 在 `src/app/about_ids.h`），以 `DialogBoxParamW` 開啟。範本裡的文字都是空的，`WM_INITDIALOG` 時從字串表填入，所以一份範本適用所有語言。字型用 `DS_SHELLFONT` 加 `MS Shell Dlg`。
+- 版本來自 `DIRSIZE_VERSION`（`project(VERSION)`）。著作權那一行和 `VERSIONINFO` 共用 CMake 變數 `DIRSIZE_COPYRIGHT`，只在一個地方設定，不翻譯。
+- 不連網：「GitHub 網頁」只用 `ShellExecuteW` 在瀏覽器開啟程式內固定的 `https://github.com/stan88/DirSize`。
+- 佈景主題：用主視窗目前的 `Palette`。背景和文字顏色在 `WM_CTLCOLORDLG`、`WM_CTLCOLORSTATIC`、`WM_CTLCOLORBTN` 設定，標題列用 `ThemeWatcher::ApplyTitleBar`。按鈕本身仍是系統的淺色樣式（manifest 沒有指定 comctl32 v6，和選單一樣接受）。
+- DPI：per-monitor v2 下，對話框管理員會依新的 DPI 縮放範本的字型和控制項。名稱用的粗體字型和圖示是程式自己建的，所以收到 `WM_DPICHANGED` 時重新建立。圖示用 `LoadImageW` 依視窗 DPI 載入 48 DIP 的大小（和 `LoadIconMetric` 同理，不用 comctl32）。
+- 新字串：`IDS_MENU_ABOUT`（選單和對話框標題共用）、`IDS_ABOUT_VERSION`、`IDS_ABOUT_DESCRIPTION`（和 README 第一句相同）、`IDS_ABOUT_WEBSITE`、`IDS_ABOUT_CLOSE`。
+- 本機驗證：建置通過，ui-tests 501 項通過。在 scratchpad 寫了一個小程式，直接呼叫 `ShowAboutDialog`，再用 `PrintWindow` 截圖。中文和英文、淺色和深色都看過：文字沒有被切掉，中文說明會換成兩行。
+- 未驗證：從實際程式的「⋯」選單點開；按「GitHub 網頁」開瀏覽器；拖到不同 DPI 的螢幕；高對比模式。
+
 ## 參考資料
 
 | 元件 | 文件 |
@@ -1923,3 +1937,14 @@ SDK 標頭檔：Windows SDK 10.0.26100.0 `um/winioctl.h`，查 `READ_USN_JOURNAL
 | README 比較 | [WinDirStat](https://windirstat.net/) |
 | 啟動面板 | [CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw) |
 | 啟動面板 | [FindWindowW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-findwindoww) |
+| 關於對話框 | [DIALOGEX resource](https://learn.microsoft.com/en-us/windows/win32/menurc/dialogex-resource) |
+| 關於對話框 | [DialogBoxParamW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-dialogboxparamw) |
+| 關於對話框 | [SetWindowLongPtrW（DWLP_USER）](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowlongptrw) |
+| 關於對話框 | [Dialog Box Styles（DS_SHELLFONT）](https://learn.microsoft.com/en-us/windows/win32/dlgbox/dialog-box-styles) |
+| 關於對話框 | [WM_CTLCOLORDLG](https://learn.microsoft.com/en-us/windows/win32/dlgbox/wm-ctlcolordlg) |
+| 關於對話框 | [WM_CTLCOLORSTATIC](https://learn.microsoft.com/en-us/windows/win32/controls/wm-ctlcolorstatic) |
+| 關於對話框 | [WM_CTLCOLORBTN](https://learn.microsoft.com/en-us/windows/win32/controls/wm-ctlcolorbtn) |
+| 關於對話框 | [STM_SETICON](https://learn.microsoft.com/en-us/windows/win32/controls/stm-seticon) |
+| 關於對話框 | [LoadImageW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-loadimagew) |
+| 關於對話框 | [High DPI Desktop Application Development on Windows（per-monitor v2 的對話框縮放）](https://learn.microsoft.com/en-us/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows) |
+| 關於對話框 | [WM_DPICHANGED](https://learn.microsoft.com/en-us/windows/win32/hidpi/wm-dpichanged) |

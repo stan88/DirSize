@@ -58,3 +58,8 @@
 #define IDS_UPDATE_FAILED       213
 #define IDS_MENU_START_PANEL    214
 #define IDS_ERR_START_PANEL     215
+#define IDS_MENU_ABOUT          216
+#define IDS_ABOUT_VERSION       217
+#define IDS_ABOUT_DESCRIPTION   218
+#define IDS_ABOUT_WEBSITE       219
+#define IDS_ABOUT_CLOSE         220

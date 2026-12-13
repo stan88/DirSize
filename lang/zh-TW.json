@@ -62,6 +62,11 @@
     "IDS_UPDATE_BAD_ANSWER": "GitHub 的回應無法辨識（HTTP %1）。\n\n要開啟下載頁面自己查看嗎？",
     "IDS_UPDATE_FAILED": "無法連線檢查更新，錯誤碼 %1。\n\n要開啟下載頁面自己查看嗎？",
     "IDS_MENU_START_PANEL": "啟動檔案總管面板",
-    "IDS_ERR_START_PANEL": "無法啟動檔案總管面板，錯誤碼 %1"
+    "IDS_ERR_START_PANEL": "無法啟動檔案總管面板，錯誤碼 %1",
+    "IDS_MENU_ABOUT": "關於 DirSize",
+    "IDS_ABOUT_VERSION": "版本 %1",
+    "IDS_ABOUT_DESCRIPTION": "Windows 上快速、低資源的資料夾大小工具，顯示每個資料夾的大小。",
+    "IDS_ABOUT_WEBSITE": "GitHub 網頁",
+    "IDS_ABOUT_CLOSE": "確定"
   }
 }

@@ -59,6 +59,11 @@
     "IDS_UPDATE_BAD_ANSWER": "GitHub's answer could not be read (HTTP %1).\n\nOpen the download page to look yourself?",
     "IDS_UPDATE_FAILED": "Could not connect to check for updates, error %1.\n\nOpen the download page to look yourself?",
     "IDS_MENU_START_PANEL": "Start the File Explorer panel",
-    "IDS_ERR_START_PANEL": "Cannot start the File Explorer panel, error %1"
+    "IDS_ERR_START_PANEL": "Cannot start the File Explorer panel, error %1",
+    "IDS_MENU_ABOUT": "About DirSize",
+    "IDS_ABOUT_VERSION": "Version %1",
+    "IDS_ABOUT_DESCRIPTION": "A fast, low-resource tool for Windows that shows the size of every folder.",
+    "IDS_ABOUT_WEBSITE": "GitHub page",
+    "IDS_ABOUT_CLOSE": "OK"
   }
 }

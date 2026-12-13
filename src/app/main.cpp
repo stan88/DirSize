@@ -23,6 +23,7 @@
 #include <share.h>
 #include <string>
 
+#include "app/about_dialog.h"
 #include "app/panel.h"
 #include "app/update_client.h"
 #include "ui/folder_source.h"
@@ -47,6 +48,7 @@ constexpr UINT kThemeChanged = WM_APP + 1;
 constexpr UINT kFolderLoaded = WM_APP + 2;
 constexpr UINT kUpdateChecked = WM_APP + 3;  // lParam = dirsize::app::UpdateOutcome*
 constexpr wchar_t kVersion[] = L"" DIRSIZE_VERSION;  // project(VERSION), from CMakeLists.txt
+constexpr wchar_t kCopyright[] = L"" DIRSIZE_COPYRIGHT;  // also in the VERSIONINFO resource
 constexpr WORD kCmdRefresh = 1;
 constexpr WORD kCmdPick = 2;
 constexpr WORD kCmdUp = 3;
@@ -61,6 +63,7 @@ constexpr UINT kMenuAutostart = 105;
 constexpr UINT kMenuShowShare = 106;
 constexpr UINT kMenuCheckUpdate = 107;
 constexpr UINT kMenuStartPanel = 108;
+constexpr UINT kMenuAbout = 109;
 constexpr UINT kMenuUnitFirst = 110;  // + SizeUnit
 constexpr UINT kMenuLangAuto = 199;  // then kMenuLangFirst + index into Languages()
 constexpr UINT kMenuLangFirst = 200;
@@ -419,6 +422,7 @@ void MainWindow::ShowSettingsMenu() {
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (checkingUpdate_ ? MF_GRAYED : 0), kMenuCheckUpdate,
                 Text(IDS_MENU_CHECK_UPDATE).c_str());
+    AppendMenuW(menu, MF_STRING, kMenuAbout, Text(IDS_MENU_ABOUT).c_str());
     RECT more = MoreButtonRect();
     POINT pt{more.right, more.bottom};
     ClientToScreen(hwnd_, &pt);
@@ -470,6 +474,8 @@ void MainWindow::ShowSettingsMenu() {
         PickFolder();
     } else if (cmd == kMenuCheckUpdate && !checkingUpdate_) {
         checkingUpdate_ = dirsize::app::StartUpdateCheck(hwnd_, kUpdateChecked, kVersion);
+    } else if (cmd == kMenuAbout) {
+        dirsize::app::ShowAboutDialog(instance_, hwnd_, palette_, kVersion, kCopyright);
     } else if (cmd == kMenuLangAuto || (cmd >= kMenuLangFirst && cmd < kMenuLangFirst + languages.size())) {
         std::wstring choice = cmd == kMenuLangAuto ? L"" : languages[cmd - kMenuLangFirst].locale;
         if (choice != saved) {
