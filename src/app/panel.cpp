@@ -1,9 +1,11 @@
 #include "app/panel.h"
 
 #include <dwmapi.h>
+#include <share.h>
 #include <windowsx.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <memory>
 #include <string>
 
@@ -26,6 +28,13 @@ constexpr UINT kThemeChanged = WM_APP + 1;
 constexpr UINT kFolderLoaded = WM_APP + 2;
 constexpr UINT kExplorerChanged = WM_APP + 3;
 constexpr UINT_PTR kZOrderTimer = 1;
+// One-shot, shortly after Explorer comes to the front: the foreground event
+// (out of context, asynchronous) can arrive before Explorer is raised.
+// Measured (--trace, Windows 11): at the event the panel was still directly
+// above Explorer, so Place left it; within 60 ms another window was between
+// them, and Explorer had been raised without the panel.
+constexpr UINT_PTR kRaiseAgainTimer = 2;
+constexpr UINT kRaiseAgainMs = 60;
 constexpr int kDefaultWidthDip = 340;  // with the share column (list_model.h)
 constexpr int kMinHeightDip = 160;
 // Drag strips at the resizable edges (the side away from Explorer, and the
@@ -102,6 +111,8 @@ private:
     void Unhook();
     void UpdateVisibility();
     void Place(bool raise);
+    bool ExplorerInFront() const;  // Explorer is the foreground window
+    void Trace(const wchar_t* kind, const std::wstring& text);
     void ApplyTheme();
     void UpdateFonts();
     void Layout();
@@ -150,6 +161,10 @@ private:
     bool edgeHover_ = false;  // the mouse is over a drag strip
     bool sizing_ = false;   // the user is dragging an edge
     bool rounded_ = false;  // Windows 11 draws rounded corners and the border
+    // --trace: z-order lines, appended to the tracker's trace file.
+    FILE* trace_ = nullptr;
+    ULONGLONG traceStart_ = 0;
+    std::wstring lastTrace_;
 };
 
 bool Panel::Create(HINSTANCE instance) {
@@ -188,7 +203,11 @@ void CALLBACK Panel::OnWinEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG idOb
             if (hwnd == p->target_) p->Place(false);
             break;
         case EVENT_SYSTEM_FOREGROUND:
-            if (GetAncestor(hwnd, GA_ROOT) == p->target_) p->Place(true);
+            if (GetAncestor(hwnd, GA_ROOT) == p->target_) {
+                p->Trace(L"foreground", L"event");
+                p->Place(true);
+                SetTimer(p->hwnd_, kRaiseAgainTimer, kRaiseAgainMs, nullptr);
+            }
             break;
         case EVENT_SYSTEM_MINIMIZESTART:
         case EVENT_SYSTEM_MINIMIZEEND:
@@ -230,6 +249,11 @@ void Panel::OnCreate() {
         wchar_t temp[MAX_PATH + 1] = {};
         DWORD n = GetTempPathW(MAX_PATH + 1, temp);
         if (n > 0 && n <= MAX_PATH) tracePath = std::wstring(temp) + L"DirSize-panel-trace.txt";
+    }
+    if (!tracePath.empty()) {
+        // Shared, like the tracker's handle on the same file.
+        trace_ = _wfsopen(tracePath.c_str(), L"a, ccs=UTF-8", _SH_DENYNO);
+        traceStart_ = GetTickCount64();
     }
     tracker_ = std::make_unique<ExplorerTracker>(hwnd_, kExplorerChanged, tracePath);
     SetTimer(hwnd_, kZOrderTimer, 250, nullptr);
@@ -357,6 +381,33 @@ void Panel::Place(bool raise) {
         flags |= SWP_NOZORDER;
     }
     SetWindowPos(hwnd_, after, p.x, p.top, width, p.bottom - p.top, flags);
+    if (raise && trace_) {
+        auto hex = [](HWND h) {
+            wchar_t b[32];
+            swprintf_s(b, L"%p", static_cast<void*>(h));
+            return std::wstring(b);
+        };
+        HWND now = GetWindow(target_, GW_HWNDPREV);
+        Trace(L"zorder", std::wstring(L"front=") + (ExplorerInFront() ? L"explorer" : L"other") +
+                             L" before=" + ((flags & SWP_NOZORDER) ? L"panel" : hex(after)) +
+                             L" after=" + (now == hwnd_ ? L"panel" : hex(now)));
+    }
+}
+
+bool Panel::ExplorerInFront() const {
+    HWND fg = GetForegroundWindow();
+    return target_ && fg && GetAncestor(fg, GA_ROOT) == target_;
+}
+
+// One line per z-order action (dirsize --panel --trace); a line equal to
+// the previous one is skipped, so a repeated repair does not flood the file.
+void Panel::Trace(const wchar_t* kind, const std::wstring& text) {
+    if (!trace_) return;
+    std::wstring line = std::wstring(kind) + L" " + text;
+    if (line == lastTrace_) return;
+    lastTrace_ = line;
+    fwprintf(trace_, L"%8llu ms  %-10ls %ls\n", GetTickCount64() - traceStart_, kind, text.c_str());
+    fflush(trace_);
 }
 
 void Panel::ApplyTheme() {
@@ -660,9 +711,19 @@ LRESULT Panel::Handle(UINT msg, WPARAM wp, LPARAM lp) {
                     target_ = nullptr;
                     folder_.clear();
                     UpdateVisibility();
-                } else if (IsWindowVisible(hwnd_) && side_ == PanelSide::InsideRight &&
-                           GetWindow(target_, GW_HWNDPREV) != hwnd_) {
-                    Place(true);  // Explorer got above the overlapping panel
+                } else if (IsWindowVisible(hwnd_) && GetWindow(target_, GW_HWNDPREV) != hwnd_ &&
+                           (side_ == PanelSide::InsideRight || ExplorerInFront())) {
+                    // Inside: Explorer got above the overlapping panel. Outside:
+                    // Explorer is in front but the panel was left behind
+                    // another window (the foreground event came too early).
+                    Trace(L"repair", L"timer");
+                    Place(true);
+                }
+            } else if (wp == kRaiseAgainTimer) {
+                KillTimer(hwnd_, kRaiseAgainTimer);
+                if (IsWindowVisible(hwnd_) && ExplorerInFront() && GetWindow(target_, GW_HWNDPREV) != hwnd_) {
+                    Trace(L"repair", L"again");
+                    Place(true);
                 }
             }
             return 0;
@@ -689,7 +750,10 @@ LRESULT Panel::Handle(UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_DESTROY:
             KillTimer(hwnd_, kZOrderTimer);
+            KillTimer(hwnd_, kRaiseAgainTimer);
             Unhook();
+            if (trace_) fclose(trace_);
+            trace_ = nullptr;
             tracker_.reset();
             source_.reset();
             if (font_) DeleteObject(font_);
