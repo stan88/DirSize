@@ -1,6 +1,11 @@
 DirSize shows the size of every folder on Windows: a window with a folder tree, a panel beside File Explorer, and "Open with DirSize" in the context menu.
 DirSize 顯示 Windows 上每個資料夾的大小：有資料夾樹的獨立視窗、檔案總管旁的面板，以及右鍵選單的「用 DirSize 開啟」。
 
+**Fixed in 0.4.1** / **0.4.1 修正**
+
+- When you switched back to File Explorer from another window, the panel beside it could stay hidden behind that window. It now comes to the front with File Explorer.
+  從別的視窗切回檔案總管時，旁邊的面板可能還被那個視窗蓋住。現在面板會跟著檔案總管一起到前面。
+
 **New in 0.4.0** / **0.4.0 新增**
 
 - "Start the File Explorer panel" in the "⋯" menu, to open the panel again after closing it. It is grayed out while the panel is running.
